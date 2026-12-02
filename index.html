@@ -84,11 +84,12 @@
             }
 
             const now = new Date();
-            const data = {
-                name: name,
-                site: site,
-                action: type,
-                date: now.toLocaleString("en‑NG", {timeZone: "Africa/Lagos"})
+const data = {
+  name: name,
+  site: site,
+  action: type,
+  date: now.toLocaleString(undefined, {timeZone: "Africa/Lagos"})
+
             };
 
             try {
