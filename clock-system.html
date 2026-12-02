@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emmybless — Clock In / Clock Out</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f4f6f5; color: #333; min-height: 100vh; }
+        .header { background: #1e5c3f; color: white; padding: 25px; text-align: center; }
+        .container { max-width: 500px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        h2 { color: #1e5c3f; margin-bottom: 20px; text-align: center; font-size: 20px; }
+        select { width: 100%; padding: 12px; margin: 10px 0 20px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        .btn-in { background: #22c55e; color: white; margin-bottom: 12px; }
+        .btn-out { background: #ef4444; color: white; }
+        .log-section { max-width: 700px; margin: 40px auto; padding: 0 20px; }
+        .log-section h3 { color: #1e5c3f; margin-bottom: 15px; }
+        .log-entry { background: white; padding: 12px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid #1e5c3f; }
+        .clock-in { border-left-color: #22c55e; }
+        .clock-out { border-left-color: #ef4444; }
+        .time { color: #666; font-size: 14px; margin-top: 4px; }
+        .status { text-align: center; padding: 10px; border-radius: 6px; margin-bottom: 15px; display: none; }
+        .success { background: #dcfce7; color: #166534; display: block !important; }
+        .error { background: #fee2e2; color: #991b1b; display: block !important; }
+        .refresh-btn { background: #e5e7eb; color: #333; padding: 8px 16px; font-size: 14px; margin-bottom: 15px; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏗️ EMMYBLESS CONSTRUCTIONS LTD.</h1>
+        <p>Asaba Head Office — Time & Attendance</p>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Clock In / Clock Out</h2>
+            <div id="statusMsg" class="status"></div>
+            
+            <label><strong>Your Name:</strong></label>
+            <select id="employeeName">
+                <option value="">-- Select your name --</option>
+                <option value="Cyril">Cyril</option>
+                <option value="Faith">Faith</option>
+                <option value="Blessing">Blessing</option>
+                <option value="Jane">Jane</option>
+                <option value="Godwin — Security 1">Godwin — Security 1</option>
+                <option value="Security 2">Security 2</option>
+            </select>
+
+            <label><strong>Location:</strong></label>
+            <select id="siteName">
+                <option value="Asaba Head Office" selected>🏢 Asaba Head Office</option>
+            </select>
+
+            <button class="btn btn-in" onclick="recordTime('in')">🟢 CLOCK IN</button>
+            <button class="btn btn-out" onclick="recordTime('out')">🔴 CLOCK OUT</button>
+        </div>
+    </div>
+
+    <div class="log-section">
+        <h3>📋 Attendance Log</h3>
+        <button class="refresh-btn" onclick="loadLog()">🔄 Refresh Log</button>
+        <div id="logContainer">Loading...</div>
+    </div>
+
+    <script>
+        // 👇 PASTE YOUR WEB APP URL HERE BETWEEN THE QUOTES
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxuItj4qb6tyb5Wsr5hQJH2MStAVY-cw0eSU381UfJ8NYXUvcxbjkEIWwVhaOc63n1tkg/exec";
+        // 👆 EXAMPLE: const WEB_APP_URL = "https://script.google.com/macros/s/ABC/exec";
+
+        loadLog();
+
+        async function recordTime(type) {
+            const name = document.getElementById('employeeName').value;
+            const site = document.getElementById('siteName').value;
+            const statusBox = document.getElementById('statusMsg');
+            
+            if (!name) {
+                statusBox.className = 'status error';
+                statusBox.textContent = '⚠️ Select your name first!';
+                return;
+            }
+
+            const now = new Date();
+            const data = {
+                name: name,
+                site: site,
+                action: type,
+                date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString()
+            };
+
+            try {
+                await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                statusBox.className = 'status success';
+                statusBox.textContent = '✅ Clock ' + type.toUpperCase() + ' recorded!';
+                document.getElementById('employeeName').value = '';
+                setTimeout(loadLog, 800);
+            } catch {
+                statusBox.className = 'status error';
+                statusBox.textContent = '❌ Check internet and try again';
+            }
+        }
+
+        async function loadLog() {
+            const container = document.getElementById('logContainer');
+            container.innerHTML = 'Loading...';
+            try {
+                const res = await fetch(WEB_APP_URL + '?t=' + Date.now());
+                const entries = await res.json();
+                if (entries.length === 0) {
+                    container.innerHTML = '<p style="color:#888;">No entries yet.</p>';
+                    return;
+                }
+                container.innerHTML = entries.map(e => `
+                    <div class="log-entry ${e.action === 'in' ? 'clock-in' : 'clock-out'}">
+                        <strong>${e.action === 'in' ? '🟢 IN' : '🔴 OUT'}</strong> — ${e.name}
+                        <div class="time">📍 ${e.site} | 📅 ${e.date}</div>
+                    </div>
+                `).join('');
+            } catch {
+                container.innerHTML = '<p style="color:red;">⚠️ Cannot load log. Check your URL.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
