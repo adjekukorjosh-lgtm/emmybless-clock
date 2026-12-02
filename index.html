@@ -83,14 +83,17 @@
                 return;
             }
 
-            const now = new Date();
+         const now = new Date();
+// Add 1 hour (3600000 milliseconds) for Nigeria WAT UTC+1
+const lagosTimeMs = now.getTime() + 3600000;
+const lagosDate = new Date(lagosTimeMs);
+
 const data = {
   name: name,
   site: site,
   action: type,
-  date: now.toLocaleString(undefined, {timeZone: "Africa/Lagos"})
-
-            };
+  date: lagosDate.toISOString()
+};
 
             try {
                 await fetch(WEB_APP_URL, {
