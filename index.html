@@ -11,16 +11,20 @@
         .container { max-width: 500px; margin: 30px auto; padding: 0 20px; }
         .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); margin-bottom: 25px; }
         h2 { color: #1e5c3f; margin-bottom: 20px; text-align: center; font-size: 20px; }
-        select { width: 100%; padding: 12px; margin: 10px 0 20px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; }
+        select, textarea { width: 100%; padding: 12px; margin: 10px 0 20px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; }
+        textarea { min-height: 80px; resize: vertical; }
         .btn { width: 100%; padding: 15px; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; }
         .btn-in { background: #22c55e; color: white; margin-bottom: 12px; }
         .btn-out { background: #ef4444; color: white; }
+        .reason-box { background: #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: none; }
+        .reason-box.show { display: block; }
         .log-section { max-width: 700px; margin: 40px auto; padding: 0 20px; }
         .log-section h3 { color: #1e5c3f; margin-bottom: 15px; }
         .log-entry { background: white; padding: 12px; border-radius: 6px; margin-bottom: 8px; border-left: 4px solid #1e5c3f; }
         .clock-in { border-left-color: #22c55e; }
         .clock-out { border-left-color: #ef4444; }
         .time { color: #666; font-size: 14px; margin-top: 4px; }
+        .reason-text { font-style: italic; color: #555; margin-top: 4px; font-size: 14px; }
         .status { text-align: center; padding: 10px; border-radius: 6px; margin-bottom: 15px; display: none; }
         .success { background: #dcfce7; color: #166534; display: block !important; }
         .error { background: #fee2e2; color: #991b1b; display: block !important; }
@@ -54,8 +58,13 @@
                 <option value="Asaba Head Office" selected>🏢 Asaba Head Office</option>
             </select>
 
+            <div id="reasonBox" class="reason-box">
+                <label><strong>Reason for leaving (optional):</strong></label>
+                <textarea id="reasonText" placeholder="e.g., End of shift, Personal emergency, Site closed early..."></textarea>
+            </div>
+
             <button class="btn btn-in" onclick="recordTime('in')">🟢 CLOCK IN</button>
-            <button class="btn btn-out" onclick="recordTime('out')">🔴 CLOCK OUT</button>
+            <button class="btn btn-out" onclick="showReasonAndClockOut()">🔴 CLOCK OUT</button>
         </div>
     </div>
 
@@ -66,34 +75,43 @@
     </div>
 
     <script>
-        // 👇 PASTE YOUR WEB APP URL HERE BETWEEN THE QUOTES
+        // 👇 PASTE YOUR GOOGLE WEB APP URL HERE
         const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxuItj4qb6tyb5Wsr5hQJH2MStAVY-cw0eSU381UfJ8NYXUvcxbjkEIWwVhaOc63n1tkg/exec";
-        // 👆 EXAMPLE: const WEB_APP_URL = "https://script.google.com/macros/s/ABC/exec";
+        // 👆 Replace PUT_YOUR_URL_HERE with your actual URL — keep the quotes!
 
         loadLog();
 
-        async function recordTime(type) {
+        function showReasonAndClockOut() {
+            const name = document.getElementById('employeeName').value;
+            if (!name) {
+                showStatus('⚠️ Select your name first!', 'error');
+                return;
+            }
+            document.getElementById('reasonBox').classList.add('show');
+            document.getElementById('reasonBox').scrollIntoView({behavior: 'smooth'});
+            setTimeout(() => {
+                const reason = document.getElementById('reasonText').value.trim();
+                recordTime('out', reason);
+            }, 300);
+        }
+
+        async function recordTime(type, reason = '') {
             const name = document.getElementById('employeeName').value;
             const site = document.getElementById('siteName').value;
-            const statusBox = document.getElementById('statusMsg');
             
             if (!name) {
-                statusBox.className = 'status error';
-                statusBox.textContent = '⚠️ Select your name first!';
+                showStatus('⚠️ Select your name first!', 'error');
                 return;
             }
 
-         const now = new Date();
-// Add 1 hour (3600000 milliseconds) for Nigeria WAT UTC+1
-const lagosTimeMs = now.getTime() + 3600000;
-const lagosDate = new Date(lagosTimeMs);
-
-const data = {
-  name: name,
-  site: site,
-  action: type,
-  date: lagosDate.toISOString()
-};
+            const now = new Date();
+            const data = {
+                name: name,
+                site: site,
+                action: type,
+                reason: reason,
+                date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString()
+            };
 
             try {
                 await fetch(WEB_APP_URL, {
@@ -102,13 +120,15 @@ const data = {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
                 });
-                statusBox.className = 'status success';
-                statusBox.textContent = '✅ Clock ' + type.toUpperCase() + ' recorded!';
+                showStatus(`✅ Clock ${type.toUpperCase()} recorded!`, 'success');
+                
                 document.getElementById('employeeName').value = '';
+                document.getElementById('reasonText').value = '';
+                document.getElementById('reasonBox').classList.remove('show');
+                
                 setTimeout(loadLog, 800);
             } catch {
-                statusBox.className = 'status error';
-                statusBox.textContent = '❌ Check internet and try again';
+                showStatus('❌ Check internet and try again', 'error');
             }
         }
 
@@ -126,11 +146,19 @@ const data = {
                     <div class="log-entry ${e.action === 'in' ? 'clock-in' : 'clock-out'}">
                         <strong>${e.action === 'in' ? '🟢 IN' : '🔴 OUT'}</strong> — ${e.name}
                         <div class="time">📍 ${e.site} | 📅 ${e.date}</div>
+                        ${e.reason ? `<div class="reason-text">📝 Reason: ${e.reason}</div>` : ''}
                     </div>
                 `).join('');
             } catch {
                 container.innerHTML = '<p style="color:red;">⚠️ Cannot load log. Check your URL.</p>';
             }
+        }
+
+        function showStatus(message, type) {
+            const box = document.getElementById('statusMsg');
+            box.textContent = message;
+            box.className = 'status ' + type;
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
         }
     </script>
 </body>
