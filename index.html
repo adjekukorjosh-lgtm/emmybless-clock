@@ -113,7 +113,8 @@ function submitClockOut() {
                 site: site,
                 action: type,
                 reason: reason,
-              date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString()
+              date: new Date(now.getTime() + 60 * 60 * 1000).toLocaleString('en-NG', { hour12: false }),
+
 
 
 
