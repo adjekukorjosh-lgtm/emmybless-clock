@@ -113,8 +113,8 @@ function submitClockOut() {
                 site: site,
                 action: type,
                 reason: reason,
-               const lagosTime = new Date(now.getTime() + 60 * 60 * 1000);
-date: lagosTime.toLocaleDateString() + ' ' + lagosTime.toLocaleTimeString([], {hour12: false})
+              date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString()
+
 
 
             };
