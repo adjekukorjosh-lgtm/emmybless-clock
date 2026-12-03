@@ -113,7 +113,9 @@ function submitClockOut() {
                 site: site,
                 action: type,
                 reason: reason,
-               date: now.toLocaleDateString('en-NG', {timeZone: 'Africa/Lagos'}) + ' ' + now.toLocaleTimeString('en-NG', {timeZone: 'Africa/Lagos', hour12: false})
+               const lagosTime = new Date(now.getTime() + 60 * 60 * 1000);
+date: lagosTime.toLocaleDateString() + ' ' + lagosTime.toLocaleTimeString([], {hour12: false})
+
 
             };
 
