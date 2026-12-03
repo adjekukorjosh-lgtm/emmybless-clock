@@ -59,9 +59,11 @@
             </select>
 
             <div id="reasonBox" class="reason-box">
-                <label><strong>Reason for leaving (optional):</strong></label>
-                <textarea id="reasonText" placeholder="e.g., End of shift, Personal emergency, Site closed early..."></textarea>
-            </div>
+    <label><strong>Reason for leaving (optional):</strong></label>
+    <textarea id="reasonText" placeholder="e.g., End of shift, Personal emergency, Site closed early..."></textarea>
+    <button class="btn btn-out" style="padding: 10px; font-size: 16px; margin-top: 10px;" onclick="submitClockOut()">✅ SUBMIT CLOCK OUT</button>
+</div>
+
 
             <button class="btn btn-in" onclick="recordTime('in')">🟢 CLOCK IN</button>
             <button class="btn btn-out" onclick="showReasonAndClockOut()">🔴 CLOCK OUT</button>
@@ -82,18 +84,19 @@
         loadLog();
 
         function showReasonAndClockOut() {
-            const name = document.getElementById('employeeName').value;
-            if (!name) {
-                showStatus('⚠️ Select your name first!', 'error');
-                return;
-            }
-            document.getElementById('reasonBox').classList.add('show');
-            document.getElementById('reasonBox').scrollIntoView({behavior: 'smooth'});
-            setTimeout(() => {
-                const reason = document.getElementById('reasonText').value.trim();
-                recordTime('out', reason);
-            }, 300);
-        }
+    const name = document.getElementById('employeeName').value;
+    if (!name) {
+        showStatus('⚠️ Select your name first!', 'error');
+        return;
+    }
+    document.getElementById('reasonBox').classList.add('show');
+    document.getElementById('reasonBox').scrollIntoView({behavior: 'smooth'});
+}
+
+function submitClockOut() {
+    const reason = document.getElementById('reasonText').value.trim();
+    recordTime('out', reason);
+}
 
         async function recordTime(type, reason = '') {
             const name = document.getElementById('employeeName').value;
